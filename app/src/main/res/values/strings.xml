@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ICS Generator</string>
+
+    <string name="hint_title">Название события *</string>
+    <string name="hint_location">Место проведения</string>
+    <string name="hint_description">Описание</string>
+
+    <string name="label_all_day">Весь день</string>
+    <string name="label_start_date">Дата начала</string>
+    <string name="label_start_time">Время начала</string>
+    <string name="label_end_date">Дата окончания</string>
+    <string name="label_end_time">Время окончания</string>
+    <string name="label_reminder">Напоминание</string>
+
+    <string name="button_generate">Сгенерировать .ics</string>
+    <string name="button_share">Поделиться файлом</string>
+    <string name="share_ics">Поделиться ICS-файлом</string>
+
+    <string name="toast_generated">ICS-файл создан</string>
+    <string name="error_title_required">Укажите название события</string>
+    <string name="error_end_before_start">Дата окончания раньше даты начала</string>
+    <string name="error_generate">Ошибка генерации: %1$s</string>
+    <string name="error_no_app">Нет приложения для отправки файла</string>
+
+    <string-array name="reminder_options">
+        <item>Без напоминания</item>
+        <item>За 5 минут</item>
+        <item>За 15 минут</item>
+        <item>За 30 минут</item>
+        <item>За 1 час</item>
+    </string-array>
+</resources>
