@@ -1,8 +1,10 @@
 package com.example.icsgenerator
 
+
 import java.io.Serializable
 import java.util.Calendar
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Модель события для генерации ICS-файла (RFC 5545).
@@ -51,9 +53,9 @@ object IcsBuilder {
     private fun calendar(millis: Long): Calendar =
         Calendar.getInstance().apply { timeInMillis = millis }
 
-    /** Формат UTC: 20260101T120000Z */
+        /** Формат UTC: 20260101T120000Z. Всегда в UTC, независимо от пояса устройства. */
     fun formatUtc(millis: Long): String {
-        val c = calendar(millis)
+        val c = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = millis }
         return String.format(Locale.US, "%04d%02d%02dT%02d%02d%02dZ",
             c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH),
             c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), c.get(Calendar.SECOND))

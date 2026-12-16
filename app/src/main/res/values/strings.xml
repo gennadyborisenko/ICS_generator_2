@@ -2,6 +2,18 @@
 <resources>
     <string name="app_name">ICS Generator</string>
 
+    <string name="tab_create">Создать событие</string>
+    <string name="tab_import">Из текста ICS</string>
+
+    <string name="import_hint">Вставьте текст календаря (BEGIN:VCALENDAR … END:VCALENDAR). Можно даже одной строкой — переносы будут восстановлены автоматически.</string>
+    <string name="hint_ics_text">Текст в формате ICS</string>
+    <string name="button_pack">Упаковать в .ics</string>
+    <string name="button_add_to_calendar">Добавить в календарь</string>
+    <string name="toast_packed">Файл создан: событий — %1$d</string>
+    <string name="error_pack">Ошибка: %1$s</string>
+    <string name="error_no_calendar">Нет приложения-календаря для импорта</string>
+
+
     <string name="hint_title">Название события *</string>
     <string name="hint_location">Место проведения</string>
     <string name="hint_description">Описание</string>

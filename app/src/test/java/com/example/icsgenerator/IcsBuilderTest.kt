@@ -8,7 +8,7 @@ class IcsBuilderTest {
 
     @Test
     fun `escape text per rfc5545`() {
-        assertEquals("a\\,b\\;c\\\\d\\ne", IcsBuilder.escapeText("a,b;c;d\ne"))
+        assertEquals("a\\,b\\;c\\;d\\ne", IcsBuilder.escapeText("a,b;c;d\ne"))
     }
 
     @Test

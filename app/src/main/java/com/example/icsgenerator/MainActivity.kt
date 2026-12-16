@@ -10,6 +10,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import com.example.icsgenerator.databinding.ActivityMainBinding
+import com.example.icsgenerator.databinding.FormCreateEventBinding
+import com.google.android.material.tabs.TabLayout
 import java.io.File
 import java.text.DateFormat
 import java.util.Calendar
@@ -18,6 +20,8 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private lateinit var form: FormCreateEventBinding
+
 
     private val dateFormat: DateFormat
         get() = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault())
@@ -29,15 +33,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
+                binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        form = binding.formCreate
 
+        setupTabs()
         updateDateTimeLabels()
 
-        binding.switchAllDay.setOnCheckedChangeListener { _, isChecked ->
+        form.switchAllDay.setOnCheckedChangeListener { _, isChecked ->
             val visible = if (isChecked) android.view.View.GONE else android.view.View.VISIBLE
-            binding.rowStartTime.root.visibility = visible
-            binding.rowEndTime.root.visibility = visible
+            form.rowStartTime.root.visibility = visible
+            form.rowEndTime.root.visibility = visible
             if (isChecked) {
                 // Нормализуем к началу/концу дня
                 startMillis = startOfDay(startMillis)
@@ -46,20 +52,83 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.rowStartDate.root.setOnClickListener { pickDate(isStart = true) }
-        binding.rowEndDate.root.setOnClickListener { pickDate(isStart = false) }
-        binding.rowStartTime.root.setOnClickListener { pickTime(isStart = true) }
-        binding.rowEndTime.root.setOnClickListener { pickTime(isStart = false) }
+                form.rowStartDate.root.setOnClickListener { pickDate(isStart = true) }
+        form.rowEndDate.root.setOnClickListener { pickDate(isStart = false) }
+        form.rowStartTime.root.setOnClickListener { pickTime(isStart = true) }
+        form.rowEndTime.root.setOnClickListener { pickTime(isStart = false) }
 
-        binding.buttonGenerate.setOnClickListener { onGenerate() }
-        binding.buttonShare.setOnClickListener { onShareLastFile() }
+        form.buttonGenerate.setOnClickListener { onGenerate() }
+        form.buttonShare.setOnClickListener { onShareLastFile() }
+
+        binding.buttonPack.setOnClickListener { onPackIcsText() }
+        binding.buttonImportShare.setOnClickListener { lastImportedFile?.let { shareFile(it) } }
+        binding.buttonAddToCalendar.setOnClickListener { onAddToCalendar() }
     }
 
-    private fun onGenerate() {
-        val title = binding.inputTitle.text?.toString()?.trim().orEmpty()
+    private fun setupTabs() {
+        binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                val isCreate = tab.position == 0
+                binding.scrollCreate.visibility =
+                    if (isCreate) android.view.View.VISIBLE else android.view.View.GONE
+                binding.scrollImport.visibility =
+                    if (isCreate) android.view.View.GONE else android.view.View.VISIBLE
+            }
+
+            override fun onTabUnselected(tab: TabLayout.Tab) {}
+            override fun onTabReselected(tab: TabLayout.Tab) {}
+        })
+    }
+
+    // ---------- Вкладка «Из текста ICS» ----------
+
+    private var lastImportedFile: File? = null
+
+    private fun onPackIcsText() {
+        val raw = binding.inputIcsText.text?.toString().orEmpty()
+        try {
+            val result = IcsTextProcessor.normalize(raw)
+            val file = saveIcsFile(result.content, prefix = "calendar")
+            lastImportedFile = file
+            binding.textImportPreview.text = result.content
+            binding.buttonImportShare.isEnabled = true
+            binding.buttonAddToCalendar.isEnabled = true
+            Toast.makeText(
+                this, getString(R.string.toast_packed, result.eventCount), Toast.LENGTH_SHORT
+            ).show()
+        } catch (e: IcsFormatException) {
+            binding.textImportPreview.text = ""
+            binding.buttonImportShare.isEnabled = false
+            binding.buttonAddToCalendar.isEnabled = false
+            Toast.makeText(this, getString(R.string.error_pack, e.message), Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, getString(R.string.error_pack, e.message), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /**
+     * Открывает файл в приложении-календаре (Google Calendar и др.):
+     * календарь импортирует сразу все события из .ics.
+     */
+    private fun onAddToCalendar() {
+        val file = lastImportedFile ?: return
+        val uri: Uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "text/calendar")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.error_no_calendar, Toast.LENGTH_LONG).show()
+        }
+    }
+
+        private fun onGenerate() {
+        val title = form.inputTitle.text?.toString()?.trim().orEmpty()
         if (title.isEmpty()) {
-            binding.inputTitle.error = getString(R.string.error_title_required)
-            binding.inputTitle.requestFocus()
+            form.inputTitle.error = getString(R.string.error_title_required)
+            form.inputTitle.requestFocus()
             return
         }
 
@@ -68,7 +137,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val reminderMinutes = when (binding.spinnerReminder.selectedItemPosition) {
+        val reminderMinutes = when (form.spinnerReminder.selectedItemPosition) {
             1 -> 5
             2 -> 15
             3 -> 30
@@ -78,11 +147,11 @@ class MainActivity : AppCompatActivity() {
 
         val event = CalendarEvent(
             title = title,
-            description = binding.inputDescription.text?.toString()?.trim().orEmpty(),
-            location = binding.inputLocation.text?.toString()?.trim().orEmpty(),
+            description = form.inputDescription.text?.toString()?.trim().orEmpty(),
+            location = form.inputLocation.text?.toString()?.trim().orEmpty(),
             startMillis = startMillis,
             endMillis = endMillis,
-            isAllDay = binding.switchAllDay.isChecked,
+            isAllDay = form.switchAllDay.isChecked,
             reminderMinutes = reminderMinutes
         )
 
@@ -90,8 +159,8 @@ class MainActivity : AppCompatActivity() {
             val icsContent = IcsBuilder.build(event)
             val file = saveIcsFile(icsContent)
             lastGeneratedFile = file
-            binding.textPreview.text = icsContent
-            binding.buttonShare.isEnabled = true
+            form.textPreview.text = icsContent
+            form.buttonShare.isEnabled = true
             Toast.makeText(this, R.string.toast_generated, Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, getString(R.string.error_generate, e.message), Toast.LENGTH_LONG).show()
@@ -101,15 +170,18 @@ class MainActivity : AppCompatActivity() {
     private var lastGeneratedFile: File? = null
 
     /** Сохраняет .ics во внутренний кэш для последующей отправки через FileProvider. */
-    private fun saveIcsFile(content: String): File {
+    private fun saveIcsFile(content: String, prefix: String = "event"): File {
         val dir = File(cacheDir, "ics").apply { mkdirs() }
-        val file = File(dir, "event_${System.currentTimeMillis()}.ics")
+        val file = File(dir, "${prefix}_${System.currentTimeMillis()}.ics")
         file.writeText(content, Charsets.UTF_8)
         return file
     }
 
     private fun onShareLastFile() {
-        val file = lastGeneratedFile ?: return
+        lastGeneratedFile?.let { shareFile(it) }
+    }
+
+    private fun shareFile(file: File) {
         val uri: Uri = FileProvider.getUriForFile(
             this, "$packageName.fileprovider", file
         )
@@ -168,12 +240,12 @@ class MainActivity : AppCompatActivity() {
         ).show()
     }
 
-    private fun updateDateTimeLabels() {
-        binding.rowStartDate.value.text = dateFormat.format(startMillis)
-        binding.rowEndDate.value.text = dateFormat.format(endMillis)
-        val showTime = !binding.switchAllDay.isChecked
-        binding.rowStartTime.value.text = if (showTime) timeFormat.format(startMillis) else ""
-        binding.rowEndTime.value.text = if (showTime) timeFormat.format(endMillis) else ""
+        private fun updateDateTimeLabels() {
+        form.rowStartDate.value.text = dateFormat.format(startMillis)
+        form.rowEndDate.value.text = dateFormat.format(endMillis)
+        val showTime = !form.switchAllDay.isChecked
+        form.rowStartTime.value.text = if (showTime) timeFormat.format(startMillis) else ""
+        form.rowEndTime.value.text = if (showTime) timeFormat.format(endMillis) else ""
     }
 
     companion object {
