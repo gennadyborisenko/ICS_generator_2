@@ -30,9 +30,11 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="16dp">
-        <include
+                    <include
                 android:id="@+id/formCreate"
-                layout="@layout/form_create_event" />
+                layout="@layout/form_create_event"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
     </LinearLayout>
 </ScrollView>
 

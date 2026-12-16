@@ -33,9 +33,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-                binding = ActivityMainBinding.inflate(layoutInflater)
+                        binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        form = binding.formCreate
+        // Bind формы по её полям, не по id корня <include> (он может не проставляться в рантайме)
+        form = FormCreateEventBinding.bind(binding.root)
 
         setupTabs()
         updateDateTimeLabels()
